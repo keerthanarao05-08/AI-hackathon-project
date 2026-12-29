@@ -1,0 +1,8 @@
+# Replace with an absolute local dataset root before training.
+path: C:/REPLACE_WITH_LOCAL_DATASET
+train: images/train
+val: images/val
+test: images/test
+# Replace with the actual, reviewed label names in annotation ID order.
+names:
+  0: REPLACE_WITH_REVIEWED_CLASS

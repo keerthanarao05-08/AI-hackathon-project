@@ -1,0 +1,13 @@
+{
+  "id": "local_router",
+  "name": "Validated specialty router",
+  "task": "classify",
+  "dataset": "REPLACE_WITH_DATASET",
+  "classes": [],
+  "weights": null,
+  "training_file": null,
+  "training_status": "untrained",
+  "validation_status": "unvalidated",
+  "evaluation_file": null,
+  "specialty_map": {}
+}

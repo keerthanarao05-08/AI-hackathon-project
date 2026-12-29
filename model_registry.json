@@ -1,0 +1,47 @@
+{
+  "models": [
+    {
+      "id": "bone_detector",
+      "specialty": "orthopedics",
+      "name": "Bone X-ray research detector",
+      "task": "detect",
+      "dataset": "Not provided",
+      "classes": [],
+      "weights": null,
+      "training_file": null,
+      "training_status": "untrained",
+      "validation_status": "unvalidated",
+      "evaluation_file": null,
+      "limitations": "Requires a separately trained bone X-ray detector and reviewed labels."
+    },
+    {
+      "id": "chest_detector",
+      "specialty": "pulmonology",
+      "name": "Chest X-ray research detector",
+      "task": "detect",
+      "dataset": "Not provided",
+      "classes": [],
+      "weights": null,
+      "training_file": null,
+      "training_status": "untrained",
+      "validation_status": "unvalidated",
+      "evaluation_file": null,
+      "limitations": "Only findings represented in the training labels can be reported."
+    },
+    {
+      "id": "retina_classifier",
+      "specialty": "ophthalmology",
+      "name": "Retinal image research classifier",
+      "task": "classify",
+      "dataset": "Not provided",
+      "classes": [],
+      "weights": null,
+      "training_file": null,
+      "training_status": "untrained",
+      "validation_status": "unvalidated",
+      "evaluation_file": null,
+      "limitations": "Single image-level class; cannot localize lesions."
+    }
+  ],
+  "router": null
+}

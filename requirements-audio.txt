@@ -1,0 +1,2 @@
+# Optional local speech-to-text. Requires a separately downloaded CTranslate2 Whisper model.
+faster-whisper>=1.1,<2
