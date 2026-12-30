@@ -339,6 +339,24 @@ def _report(registry):
                        mime="application/json")
 
 
+def _account_prototype(page):
+    """Visual mockup only. Disabled fields never collect credentials."""
+    _, center, _ = st.columns([1, 2, 1])
+    with center, st.container(border=True):
+        st.caption("MEDIVISION AI · INTERFACE PROTOTYPE")
+        st.header(page)
+        st.write("Welcome to the MediVision AI research workspace." if page == "Login"
+                 else "Explore the proposed account setup experience.")
+        st.info("Visual prototype only. Fields are disabled and no accounts are created or accessed.")
+        st.text_input("Email address", placeholder="you@example.com", disabled=True)
+        st.text_input("Password", type="password", placeholder="Password", disabled=True)
+        st.button(page, disabled=True, use_container_width=True)
+        destination = "Sign Up" if page == "Login" else "Login"
+        if st.button(f"Go to {destination}", use_container_width=True):
+            st.session_state["_prototype_destination"] = destination
+            st.rerun()
+
+
 def render_page(page, registry, lang, t):
     if page == "Home":
         st.header("Research dashboard")
@@ -360,6 +378,8 @@ def render_page(page, registry, lang, t):
         _performance(registry)
     elif page == "Research Report":
         _report(registry)
+    elif page in ("Login", "Sign Up"):
+        _account_prototype(page)
     else:
         st.header("About")
         st.write("MediVision AI 2.0 is an experimental research and education dashboard.")

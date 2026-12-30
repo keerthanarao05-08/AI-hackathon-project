@@ -112,9 +112,13 @@ st.markdown(f"""
 <div class="notice"><strong>⚠</strong> {t["notice"]}</div>
 """, unsafe_allow_html=True)
 
+if "_prototype_destination" in st.session_state:
+    st.session_state["dashboard_page"] = st.session_state.pop("_prototype_destination")
+
 page = st.sidebar.radio(
     "Research dashboard",
-    ["Home", "Medical Image Lab", "AI Chatbot", "Model Performance", "Research Report", "About"],
+    ["Home", "Medical Image Lab", "AI Chatbot", "Model Performance", "Research Report", "About", "Login", "Sign Up"],
+    key="dashboard_page",
 )
 try:
     registry = load_registry()
