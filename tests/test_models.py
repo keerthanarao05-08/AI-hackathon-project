@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from PIL import Image
 
 from medvision.adapters import ClassificationAdapter, DetectionAdapter, ModelUnavailable, draw_detections
-from medvision.registry import evaluation, file_digest, load_registry, weights_path
+from medvision.registry import evaluation, evaluation_record, file_digest, load_registry, weights_path
 from medvision.routing import routing_available, suggest_specialty
 
 
@@ -35,9 +35,9 @@ class ModelTests(unittest.TestCase):
             "weights_sha256": digest, "split": "test", "metrics": {"top1": 0.5},
         }))
 
-    def test_default_registry_has_no_configured_models(self):
+    def test_registry_models_remain_unvalidated(self):
         for model in load_registry()["models"]:
-            self.assertIsNone(weights_path(model))
+            self.assertEqual(model["validation_status"], "unvalidated")
             self.assertIsNone(evaluation(model))
 
     def test_provenance_and_evaluation(self):
@@ -46,6 +46,19 @@ class ModelTests(unittest.TestCase):
         self.model["classes"] = ["other"]
         self.assertIsNone(weights_path(self.model, self.root))
         self.assertIsNone(evaluation(self.model, self.root))
+
+    def test_evaluation_explains_missing_and_mismatched_files(self):
+        self.model["evaluation_file"] = None
+        record, reason = evaluation_record(self.model, self.root)
+        self.assertIsNone(record)
+        self.assertIn("No local evaluation", reason)
+        self.model["evaluation_file"] = "missing.json"
+        self.assertIn("missing", evaluation_record(self.model, self.root)[1])
+        self.model["evaluation_file"] = "eval.json"
+        data = json.loads((self.root / "eval.json").read_text())
+        data["weights_sha256"] = "different"
+        (self.root / "eval.json").write_text(json.dumps(data))
+        self.assertIn("does not match", evaluation_record(self.model, self.root)[1])
 
     def test_router_requires_validation(self):
         self.assertTrue(routing_available(self.model, self.root))

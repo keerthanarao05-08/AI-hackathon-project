@@ -37,6 +37,33 @@ def local_path(value, root=ROOT):
 
 def weights_path(model, root=ROOT):
     path = local_path(model.get("weights"), root)
+    if model.get("format") in {"torchvision_fracture", "torchvision_mobilenet_v3"}:
+        expected_task = "detect" if model["format"] == "torchvision_fracture" else "classify"
+        if (model.get("task") != expected_task or model.get("training_status") != "pretrained"
+                or not model.get("classes") or not path or path.suffix.lower() not in {".pt", ".bin"}
+                or not path.is_file()):
+            return None
+        provenance = model.get("provenance") or {}
+        try:
+            if (not provenance.get("source") or not provenance.get("revision")
+                    or provenance.get("weights_sha256") != file_digest(path)):
+                return None
+        except (OSError, TypeError):
+            return None
+        return path
+    if model.get("format") == "rfdetr_onnx":
+        if (model.get("task") != "detect" or model.get("training_status") != "pretrained"
+                or not model.get("classes") or not path or path.suffix.lower() != ".onnx"
+                or not path.is_file()):
+            return None
+        provenance = model.get("provenance") or {}
+        try:
+            if (not provenance.get("source") or not provenance.get("revision")
+                    or provenance.get("weights_sha256") != file_digest(path)):
+                return None
+        except (OSError, TypeError):
+            return None
+        return path
     if (model.get("training_status") != "trained" or not model.get("classes")
             or not path or path.suffix.lower() != ".pt" or not path.is_file()):
         return None
@@ -69,12 +96,16 @@ def file_digest(path):
     return _digest(str(path.resolve()), stat.st_size, stat.st_mtime_ns)
 
 
-def evaluation(model, root=ROOT):
-    """Accept only evaluation artifacts tied to the current weights and task."""
+def evaluation_record(model, root=ROOT):
+    """Return a matching evaluation and a human-readable reason if unavailable."""
     weights = weights_path(model, root)
     path = local_path(model.get("evaluation_file"), root)
-    if not weights or not path or not path.is_file():
-        return None
+    if not weights:
+        return None, "The local checkpoint is missing or does not match its provenance."
+    if not path:
+        return None, "No local evaluation file is configured."
+    if not path.is_file():
+        return None, "The configured evaluation file is missing."
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         metrics = data["metrics"]
@@ -85,7 +116,12 @@ def evaluation(model, root=ROOT):
                 or not isinstance(metrics, dict) or not metrics
                 or not all(isinstance(v, (int, float)) and not isinstance(v, bool)
                            and math.isfinite(v) for v in metrics.values())):
-            return None
-        return data
+            return None, "The evaluation does not match the checkpoint, classes or task, or has invalid metrics."
+        return data, None
     except (OSError, ValueError, KeyError, TypeError):
-        return None
+        return None, "The evaluation file could not be read or has an invalid format."
+
+
+def evaluation(model, root=ROOT):
+    """Accept only evaluation artifacts tied to the current weights and task."""
+    return evaluation_record(model, root)[0]

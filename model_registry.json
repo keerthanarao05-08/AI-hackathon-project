@@ -5,42 +5,66 @@
       "specialty": "orthopedics",
       "name": "Bone X-ray research detector",
       "task": "detect",
-      "dataset": "Not provided",
-      "classes": [],
-      "weights": null,
+      "format": "torchvision_fracture",
+      "dataset": "FracAtlas (author reported)",
+      "classes": ["Fracture"],
+      "weights": "local_models/bone/detector_s42_best.pt",
       "training_file": null,
-      "training_status": "untrained",
+      "training_status": "pretrained",
       "validation_status": "unvalidated",
       "evaluation_file": null,
-      "limitations": "Requires a separately trained bone X-ray detector and reviewed labels."
+      "provenance": {
+        "source": "https://huggingface.co/akinchanJain7/fracture-detection-model",
+        "revision": "9878b164167068a8a426e705013844d85e542fd1",
+        "weights_sha256": "4a87100d08b1c998c5599016755271dfbda661d8b38bbee3494aef2863ab24c3",
+        "license": "MIT",
+        "training_description": "Author reports Faster R-CNN v2 fine-tuned on FracAtlas, CC BY 4.0."
+      },
+      "limitations": "Experimental fracture boxes. Limited musculoskeletal views; hardware and growth plates can cause errors. Standalone detector; upstream demo gates boxes with a separate classifier."
     },
     {
       "id": "chest_detector",
       "specialty": "pulmonology",
-      "name": "Chest X-ray research detector",
+      "name": "RF-DETR-S chest X-ray research detector",
       "task": "detect",
-      "dataset": "Not provided",
-      "classes": [],
-      "weights": null,
+      "format": "rfdetr_onnx",
+      "dataset": "NIH ChestX-ray14 box-annotated subset (author reported)",
+      "classes": ["Atelectasis", "Cardiomegaly", "Effusion", "Infiltrate", "Mass", "Nodule", "Pneumonia", "Pneumothorax"],
+      "weights": "local_models/chest/rfdetr_nih.onnx",
       "training_file": null,
-      "training_status": "untrained",
+      "training_status": "pretrained",
       "validation_status": "unvalidated",
       "evaluation_file": null,
-      "limitations": "Only findings represented in the training labels can be reported."
+      "provenance": {
+        "source": "https://huggingface.co/kcheung-inno/nih-chestxray14-rfdetr-small",
+        "revision": "4b48583400f3a150db67f8525ac50776f7811b74",
+        "weights_sha256": "426d2874858d5476c215893392c827977fa301e8b4e1e1a2f85ae01b74aa19c6",
+        "license": "Apache-2.0",
+        "training_description": "Upstream author reports fine-tuning RF-DETR-S on NIH ChestX-ray14 bounding boxes."
+      },
+      "limitations": "Experimental only. Low author-reported detection performance; no clinical validation. Scores and boxes cannot confirm or exclude disease."
     },
     {
       "id": "retina_classifier",
       "specialty": "ophthalmology",
       "name": "Retinal image research classifier",
       "task": "classify",
-      "dataset": "Not provided",
-      "classes": [],
-      "weights": null,
+      "format": "torchvision_mobilenet_v3",
+      "dataset": "Kaggle Diabetic Retinopathy Detection (author reported)",
+      "classes": ["No DR", "Mild", "Moderate", "Severe", "Proliferative DR"],
+      "weights": "local_models/retina/pytorch_model.bin",
       "training_file": null,
-      "training_status": "untrained",
+      "training_status": "pretrained",
       "validation_status": "unvalidated",
       "evaluation_file": null,
-      "limitations": "Single image-level class; cannot localize lesions."
+      "provenance": {
+        "source": "https://huggingface.co/Aniket-1234/mobilenetv3-diabetic-retinopathy",
+        "revision": "df1aaf9e8af3457ab0eb7ad9320e8f6bff13c8ac",
+        "weights_sha256": "c369295d895f0df8c1fc8b69a2b89a271d1fb147bf3489233863bc1cdba21bd9",
+        "license": "MIT",
+        "training_description": "Author reports fine-tuning MobileNetV3-Large on Kaggle Diabetic Retinopathy Detection; exact dataset version not specified."
+      },
+      "limitations": "Experimental single-image DR grade; cannot localize lesions or establish a diagnosis. Training details are author reported."
     }
   ],
   "router": null

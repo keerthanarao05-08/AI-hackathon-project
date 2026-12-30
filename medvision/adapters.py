@@ -74,21 +74,28 @@ class ClassificationAdapter(BaseAdapter):
 
 
 def analyze(config, image, root=ROOT):
+    if config.get("format") == "rfdetr_onnx":
+        from .onnx_detector import RFDetrAdapter
+        return RFDetrAdapter(config, root).analyze(image)
+    if config.get("format") in {"torchvision_fracture", "torchvision_mobilenet_v3"}:
+        from .torchvision_adapters import TorchvisionAdapter
+        return TorchvisionAdapter(config, root).analyze(image)
     adapter = {"detect": DetectionAdapter, "classify": ClassificationAdapter}.get(config.get("task"))
     if not adapter:
         raise ModelUnavailable("Unsupported task")
     return adapter(config, root).analyze(image)
 
 
-def draw_detections(image, findings):
+def draw_detections(image, findings, *, numbered_predictions=False):
     """Draw on a copy. Coordinates are in original-image pixels."""
     output = image.convert("RGB").copy()
     draw = ImageDraw.Draw(output)
     font = ImageFont.load_default()
-    for finding in findings:
+    for index, finding in enumerate(findings, 1):
         x1, y1, x2, y2 = finding["box"]
         draw.rectangle((x1, y1, x2, y2), outline="#00ddad", width=3)
-        label = f'{finding["label"]} {finding["score"]:.2f}'
+        label = (f'Pred {index}: {finding["label"]} score {finding["score"]:.3f}' if numbered_predictions
+                 else f'{finding["label"]} {finding["score"]:.2f}')
         draw.text((max(0, x1), max(0, y1 - 14)), label, fill="black",
                   stroke_width=1, stroke_fill="white", font=font)
     return output

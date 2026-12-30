@@ -188,7 +188,8 @@ def run_evaluation(task):
     metrics = model.val(data=str(Path(args.data).resolve()), split=args.split, imgsz=args.imgsz,
                         device=args.device, workers=0, plots=False)
     values = detection_metrics(metrics) if task == "detect" else classification_metrics(metrics)
-    record = {"task": task, "classes": names_list(model.names), "dataset": args.dataset_name,
+    record = {"origin": "local", "generated_by": "medvision.training.run_evaluation (YOLO)",
+              "task": task, "classes": names_list(model.names), "dataset": args.dataset_name,
               "weights_sha256": file_digest(weights), "split": args.split, "metrics": values}
     write_json(args.output, record)
     print("Evaluation saved to", args.output)

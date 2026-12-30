@@ -9,7 +9,8 @@ from PIL import Image, UnidentifiedImageError
 from education import ChatUnavailable, MissingAPIKey, answer_question, explain_findings, has_api_key
 from .adapters import ModelUnavailable, analyze, draw_detections
 from .audio import speech_html, transcribe_local
-from .registry import SPECIALTIES, evaluation, file_digest, weights_path
+from .box_comparison import MAX_ANNOTATION_BYTES, compare_boxes, draw_reference, parse_reference
+from .registry import SPECIALTIES, evaluation, evaluation_record, file_digest, weights_path
 from .routing import routing_available, suggest_specialty
 
 
@@ -112,15 +113,61 @@ def _image_lab(registry):
         return
     st.subheader("Experimental output")
     st.warning("Research output only. Scores do not establish a diagnosis or rule out disease.")
+    bone = model.get("format") == "torchvision_fracture"
     if result["task"] == "detect":
-        st.image(draw_detections(image, result["findings"]), caption="Predicted boxes",
+        st.image(draw_detections(image, result["findings"], numbered_predictions=bone),
+                 caption="Predicted research regions · not confirmed fractures" if bone else "Predicted boxes",
                  use_container_width=True)
+    if bone:
+        if "score_threshold" in result:
+            st.caption(f'Display threshold: score ≥ {result["score_threshold"]:.2f} · '
+                       f'Detector internal score floor: {result["internal_score_floor"]:.2f}')
+        else:
+            st.caption("Threshold was not recorded for this result. Run analysis again.")
+        st.caption("Scores are model confidence scores and do not establish a clinical probability.")
     if result["findings"]:
-        st.dataframe([{"Research label": f["label"], "Model score": f["score"]}
-                      for f in result["findings"]], hide_index=True)
+        if bone:
+            st.dataframe([{"Prediction": i, "Predicted label": f["label"], "Model score": f["score"]}
+                          for i, f in enumerate(result["findings"], 1)], hide_index=True)
+        else:
+            st.dataframe([{"Research label": f["label"], "Model score": f["score"]}
+                          for f in result["findings"]], hide_index=True)
     else:
         st.info("No boxes were returned at the model's default threshold.")
+    if bone:
+        _reference_comparison(image, result["findings"], st.session_state["image_digest"])
     st.caption("Open AI Chatbot to request a grounded educational explanation.")
+
+
+def _reference_comparison(image, findings, image_digest):
+    with st.expander("Optional reference annotation comparison"):
+        st.caption("Upload a separately prepared annotation for this exact image. "
+                   "Reference labels are supplied by you and are not verified by the app.")
+        st.code(f"Image SHA-256: {image_digest}\nWidth: {image.width}\nHeight: {image.height}",
+                language=None)
+        annotation = st.file_uploader("Reference annotation JSON", type=["json"],
+                                      key="bone_reference_" + image_digest)
+        if annotation is None:
+            st.caption("No reference supplied. See docs/box_comparison.md for the format.")
+            return
+        if annotation.size > MAX_ANNOTATION_BYTES:
+            st.warning("Annotation file exceeds 1 MB.")
+            return
+        try:
+            references = parse_reference(annotation.getvalue(), image_digest, image.size)
+            rows = compare_boxes(findings, references, image.size)
+        except (ValueError, KeyError, TypeError) as error:
+            st.warning("Annotation could not be compared: " + str(error))
+            return
+        st.image(draw_reference(image, references), caption="Supplied reference boxes · unverified",
+                 use_container_width=True)
+        if rows:
+            st.dataframe(rows, hide_index=True)
+        else:
+            st.info("No predicted boxes are available for comparison.")
+        st.caption("IoU is the intersection area divided by the union area. Overlap means IoU > 0. "
+                   "Each prediction is compared independently with its best same-label reference. "
+                   "This single-image comparison does not establish clinical accuracy.")
 
 
 FOCUS_TEXT = {
@@ -228,14 +275,33 @@ def _performance(registry):
             st.write("Supported classes", model.get("classes") or "Not configured")
             st.write("Training", model.get("training_status", "untrained"))
             st.write("Validation", model.get("validation_status", "unvalidated"))
+            provenance = model.get("provenance") or {}
+            st.markdown("**Model provenance**")
+            st.write("Source", provenance.get("source", "Not recorded"))
+            st.write("Revision", provenance.get("revision", "Not recorded"))
+            st.write("License", provenance.get("license", "Not recorded"))
+            st.write("Checkpoint SHA-256", provenance.get("weights_sha256", "Not recorded"))
+            st.caption(provenance.get("training_description", "Training provenance not recorded."))
+            st.markdown("**Limitations**")
             st.caption(model.get("limitations", "Limitations not documented."))
-            metrics = evaluation(model)
+            metrics, reason = evaluation_record(model)
             if metrics:
-                st.caption("Recorded evaluation · " + metrics["split"])
+                origin = metrics.get("origin")
+                if origin == "local" and metrics.get("generated_by"):
+                    label = "Recorded local evaluation"
+                elif origin == "author_reported":
+                    label = "Author-reported evaluation · not locally reproduced"
+                else:
+                    label = "Evaluation source unverified · not confirmed locally reproduced"
+                st.caption(label + " · " + metrics["split"])
+                st.write("Dataset", metrics.get("dataset", "Not recorded"))
+                st.caption("Source: " + str(metrics.get("generated_by") or metrics.get("source") or "Not recorded"))
                 st.dataframe(pd.DataFrame([{"Metric": k, "Value": v} for k, v in metrics["metrics"].items()]),
                              hide_index=True)
             else:
                 st.info("No matching evaluation results available.")
+                st.caption(reason)
+                st.caption("Published model-card metrics, if any, are author-reported. No locally reproduced metrics are shown.")
 
 
 def _report(registry):
@@ -247,7 +313,8 @@ def _report(registry):
                  ("id", "name", "task", "dataset", "classes", "training_status",
                   "validation_status", "limitations")}
         metrics = evaluation(model)
-        entry["evaluation"] = ({"split": metrics["split"], "metrics": metrics["metrics"]}
+        entry["evaluation"] = ({k: metrics.get(k) for k in
+                                ("split", "metrics", "dataset", "origin", "generated_by", "source")}
                                if metrics else None)
         report["models"].append(entry)
     result = st.session_state.get("lab_result")

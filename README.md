@@ -39,6 +39,14 @@ Chat text and recent chat history are sent to Google. Image bytes, filenames and
 
 ## Configure local models
 
+Local research adapters also support the configured bone Faster R-CNN and
+retinal MobileNetV3 models. See [Bone and retinal model setup](docs/bone_retina_models.md)
+for checkpoint sources, licenses, limitations and usage.
+
+The chest research detector also supports a locally stored RF-DETR-S ONNX
+checkpoint. See [Chest detector setup and limitations](docs/chest_detector.md)
+for its source, checksum, license and demo instructions. It remains unvalidated.
+
 1. Train on appropriately licensed, de-identified research data using the scripts below, or obtain a trusted, separately trained checkpoint and its provenance.
 2. Edit `model_registry.json`. Set the model's `weights` to the local best.pt path, `training_file` to the generated training_manifest.json, `classes` to the exact ordered class names, and `dataset` to the dataset name. Set `training_status` to `trained` only after successful training.
 3. Run evaluation and set `evaluation_file` to its JSON output. Set `validation_status` to `validated` only after a documented independent review. Evaluation alone does not establish clinical validation.
@@ -94,6 +102,12 @@ $env:MEDIVISION_WHISPER_MODEL = "C:/research/local-whisper-model"
 ~~~
 
 ## Tests and documentation
+
+See [Orthopedics reference comparison](docs/box_comparison.md) for the optional
+annotation format and interpretation of IoU.
+
+See [Evaluation guide](docs/evaluation_guide.md) for the expected result format,
+current evaluator limitations and independent evaluation protocols.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
