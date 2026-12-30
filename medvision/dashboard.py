@@ -10,6 +10,7 @@ from education import ChatUnavailable, MissingAPIKey, answer_question, explain_f
 from .adapters import ModelUnavailable, analyze, draw_detections
 from .audio import speech_html, transcribe_local
 from .box_comparison import MAX_ANNOTATION_BYTES, compare_boxes, draw_reference, parse_reference
+from .model_downloads import CheckpointUnavailable, can_download, download_checkpoint
 from .registry import SPECIALTIES, evaluation, evaluation_record, file_digest, weights_path
 from .routing import routing_available, suggest_specialty
 
@@ -93,7 +94,17 @@ def _image_lab(registry):
                          key="lab_model_" + specialty)
     path = weights_path(model)
     if not path:
-        st.info("Model not configured")
+        if can_download(model):
+            st.info("The research checkpoint is not cached on this server yet.")
+            if st.button("Load research checkpoint", key="load_checkpoint_" + model["id"]):
+                try:
+                    with st.spinner("Loading the research checkpoint…"):
+                        download_checkpoint(model)
+                    st.rerun()
+                except CheckpointUnavailable as error:
+                    st.warning(str(error))
+        else:
+            st.info("Model not configured")
         return
     fingerprint = file_digest(path)
     if st.button("Run experimental analysis"):

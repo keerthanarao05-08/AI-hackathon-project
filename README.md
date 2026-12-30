@@ -39,6 +39,9 @@ Chat text and recent chat history are sent to Google. Image bytes, filenames and
 
 ## Configure local models
 
+For Streamlit Community Cloud, see [Cloud checkpoints](docs/streamlit_cloud_models.md).
+Missing pretrained files can be loaded on demand from the pinned public sources.
+
 Local research adapters also support the configured bone Faster R-CNN and
 retinal MobileNetV3 models. See [Bone and retinal model setup](docs/bone_retina_models.md)
 for checkpoint sources, licenses, limitations and usage.

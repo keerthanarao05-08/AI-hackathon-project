@@ -15,6 +15,8 @@
       "evaluation_file": null,
       "provenance": {
         "source": "https://huggingface.co/akinchanJain7/fracture-detection-model",
+        "hub_repo": "akinchanJain7/fracture-detection-model",
+        "hub_filename": "detector_s42_best.pt",
         "revision": "9878b164167068a8a426e705013844d85e542fd1",
         "weights_sha256": "4a87100d08b1c998c5599016755271dfbda661d8b38bbee3494aef2863ab24c3",
         "license": "MIT",
@@ -37,6 +39,8 @@
       "evaluation_file": null,
       "provenance": {
         "source": "https://huggingface.co/kcheung-inno/nih-chestxray14-rfdetr-small",
+        "hub_repo": "kcheung-inno/nih-chestxray14-rfdetr-small",
+        "hub_filename": "rfdetr_nih.onnx",
         "revision": "4b48583400f3a150db67f8525ac50776f7811b74",
         "weights_sha256": "426d2874858d5476c215893392c827977fa301e8b4e1e1a2f85ae01b74aa19c6",
         "license": "Apache-2.0",
@@ -59,6 +63,8 @@
       "evaluation_file": null,
       "provenance": {
         "source": "https://huggingface.co/Aniket-1234/mobilenetv3-diabetic-retinopathy",
+        "hub_repo": "Aniket-1234/mobilenetv3-diabetic-retinopathy",
+        "hub_filename": "pytorch_model.bin",
         "revision": "df1aaf9e8af3457ab0eb7ad9320e8f6bff13c8ac",
         "weights_sha256": "c369295d895f0df8c1fc8b69a2b89a271d1fb147bf3489233863bc1cdba21bd9",
         "license": "MIT",

@@ -35,35 +35,42 @@ def local_path(value, root=ROOT):
     return path if path.is_absolute() else Path(root) / path
 
 
+def pretrained_path(model, root, suffixes, expected_task):
+    """Locate a matching local or Hub-cached pretrained checkpoint without downloading."""
+    if (model.get("task") != expected_task or model.get("training_status") != "pretrained"
+            or not model.get("classes")):
+        return None
+    provenance = model.get("provenance") or {}
+    if not provenance.get("source") or not provenance.get("revision"):
+        return None
+    candidates = [local_path(model.get("weights"), root)]
+    if provenance.get("hub_repo") and provenance.get("hub_filename"):
+        try:
+            from huggingface_hub import try_to_load_from_cache
+
+            cached = try_to_load_from_cache(provenance["hub_repo"], provenance["hub_filename"],
+                                            revision=provenance["revision"])
+            if isinstance(cached, str):
+                candidates.append(Path(cached))
+        except (ImportError, OSError, ValueError):
+            pass
+    for path in candidates:
+        try:
+            if (path and path.suffix.lower() in suffixes and path.is_file()
+                    and file_digest(path) == provenance.get("weights_sha256")):
+                return path
+        except OSError:
+            continue
+    return None
+
+
 def weights_path(model, root=ROOT):
     path = local_path(model.get("weights"), root)
     if model.get("format") in {"torchvision_fracture", "torchvision_mobilenet_v3"}:
         expected_task = "detect" if model["format"] == "torchvision_fracture" else "classify"
-        if (model.get("task") != expected_task or model.get("training_status") != "pretrained"
-                or not model.get("classes") or not path or path.suffix.lower() not in {".pt", ".bin"}
-                or not path.is_file()):
-            return None
-        provenance = model.get("provenance") or {}
-        try:
-            if (not provenance.get("source") or not provenance.get("revision")
-                    or provenance.get("weights_sha256") != file_digest(path)):
-                return None
-        except (OSError, TypeError):
-            return None
-        return path
+        return pretrained_path(model, root, {".pt", ".bin"}, expected_task)
     if model.get("format") == "rfdetr_onnx":
-        if (model.get("task") != "detect" or model.get("training_status") != "pretrained"
-                or not model.get("classes") or not path or path.suffix.lower() != ".onnx"
-                or not path.is_file()):
-            return None
-        provenance = model.get("provenance") or {}
-        try:
-            if (not provenance.get("source") or not provenance.get("revision")
-                    or provenance.get("weights_sha256") != file_digest(path)):
-                return None
-        except (OSError, TypeError):
-            return None
-        return path
+        return pretrained_path(model, root, {".onnx"}, "detect")
     if (model.get("training_status") != "trained" or not model.get("classes")
             or not path or path.suffix.lower() != ".pt" or not path.is_file()):
         return None

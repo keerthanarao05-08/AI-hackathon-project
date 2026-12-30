@@ -8,3 +8,4 @@ torchvision>=0.17
 pandas>=2,<4
 onnxruntime>=1.18,<2
 numpy>=1.21,<3
+huggingface_hub>=0.26,<2
